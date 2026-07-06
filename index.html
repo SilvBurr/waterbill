@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meridian Water District — Billing Statement System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-navy: #0B3D4C;
+    --ink-navy-deep: #072A35;
+    --paper: #EFF5F4;
+    --paper-card: #FFFFFF;
+    --teal: #1C7C8C;
+    --teal-soft: #DCEEF0;
+    --amber: #E0A62E;
+    --charcoal: #16262A;
+    --success: #2F8F5B;
+    --line: #C9D8D6;
+    --danger: #B8443A;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+
+  body{
+    background: var(--paper);
+    color: var(--charcoal);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 100% 0%, rgba(28,124,140,0.06), transparent 40%),
+      radial-gradient(circle at 0% 100%, rgba(28,124,140,0.05), transparent 40%);
+  }
+
+  /* ---------- HEADER ---------- */
+  header.site{
+    background: linear-gradient(120deg, var(--ink-navy-deep), var(--ink-navy) 60%);
+    color: #EAF4F3;
+    padding: 34px 24px 46px;
+    position: relative;
+    overflow: hidden;
+  }
+  header.site .eyebrow{
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    font-size: 12px;
+    color: #8FCAD1;
+    margin: 0 0 8px;
+  }
+  header.site h1{
+    font-family: 'Zilla Slab', serif;
+    font-weight: 700;
+    font-size: clamp(28px, 4vw, 40px);
+    margin: 0;
+    letter-spacing: .01em;
+  }
+  header.site p.tag{
+    margin: 8px 0 0;
+    max-width: 560px;
+    color: #C7DEE0;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .wave{
+    position:absolute; left:0; right:0; bottom:-2px; line-height:0;
+  }
+  .wave svg{ width:100%; height:46px; display:block; }
+
+  /* ---------- LAYOUT ---------- */
+  main{
+    max-width: 1120px;
+    margin: -22px auto 60px;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: minmax(300px, 420px) 1fr;
+    gap: 24px;
+    position: relative;
+    z-index: 2;
+  }
+  @media (max-width: 860px){
+    main{ grid-template-columns: 1fr; }
+  }
+
+  .card{
+    background: var(--paper-card);
+    border-radius: 10px;
+    box-shadow: 0 18px 40px -22px rgba(7,42,53,0.35), 0 2px 8px rgba(7,42,53,0.06);
+    border: 1px solid var(--line);
+  }
+
+  /* ---------- FORM CARD ---------- */
+  .form-card{ padding: 26px 26px 24px; }
+  .form-card h2{
+    font-family:'Zilla Slab', serif;
+    font-size: 19px;
+    margin: 0 0 4px;
+    color: var(--ink-navy-deep);
+  }
+  .form-card .sub{
+    font-size: 13px; color:#5B7679; margin: 0 0 20px;
+  }
+
+  .field{ margin-bottom: 16px; }
+  .field label{
+    display:block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-navy-deep);
+    margin-bottom: 6px;
+    letter-spacing: .01em;
+  }
+  .field label .req{ color: var(--danger); }
+
+  .field input, .field select{
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 7px;
+    border: 1.5px solid var(--line);
+    background: #FBFDFC;
+    font-size: 14.5px;
+    font-family: 'Inter', sans-serif;
+    color: var(--charcoal);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field input:focus, .field select:focus{
+    outline: none;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(28,124,140,0.15);
+  }
+  .field input.invalid, .field select.invalid{
+    border-color: var(--danger);
+    background: #FDF3F2;
+  }
+  .field .error-msg{
+    font-size: 12px;
+    color: var(--danger);
+    margin-top: 5px;
+    display: none;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .field .error-msg.show{ display:block; }
+
+  .rate-hint{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--teal);
+    margin-top: 6px;
+    min-height: 14px;
+  }
+
+  button.generate{
+    width: 100%;
+    margin-top: 6px;
+    background: var(--ink-navy);
+    color: #fff;
+    border: none;
+    padding: 13px 16px;
+    border-radius: 7px;
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+    font-family: 'Inter', sans-serif;
+  }
+  button.generate:hover{ background: var(--teal); }
+  button.generate:active{ transform: scale(0.98); }
+
+  .rate-table{
+    margin-top: 22px;
+    border-top: 1px dashed var(--line);
+    padding-top: 16px;
+  }
+  .rate-table h3{
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: #5B7679;
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+  .rate-table table{
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+  }
+  .rate-table td{
+    padding: 5px 4px;
+    border-bottom: 1px solid #EEF3F2;
+    color: var(--charcoal);
+  }
+  .rate-table tr:last-child td{ border-bottom:none; }
+
+  /* ---------- RIGHT COLUMN ---------- */
+  .right-col{ display:flex; flex-direction:column; gap:20px; }
+
+  .counter-bar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 16px 22px;
+    background: var(--teal-soft);
+    border: 1px solid #BFE0E4;
+  }
+  .counter-bar .label{
+    font-size: 12.5px; color: var(--ink-navy-deep); font-weight:600;
+    letter-spacing: .02em;
+    display:flex; align-items:center; gap:8px;
+  }
+  .counter-bar .count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink-navy-deep);
+  }
+  .drop{
+    width:10px; height:10px; background:var(--teal); display:inline-block;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(45deg);
+  }
+
+  /* ---------- BILL / RECEIPT ---------- */
+  .bill-wrap{ padding: 0; overflow:hidden; }
+  .bill-empty{
+    padding: 60px 30px;
+    text-align:center;
+    color: #7C9598;
+  }
+  .bill-empty .drop-big{
+    width:34px; height:34px; background:#BFD9DB; margin: 0 auto 14px;
+    border-radius: 50% 50% 50% 0; transform: rotate(45deg);
+  }
+  .bill-empty p{ font-size: 14px; max-width:280px; margin: 0 auto; line-height:1.5; }
+
+  .bill{
+    display:none;
+  }
+  .bill.show{ display:block; }
+
+  .bill-head{
+    background: var(--ink-navy-deep);
+    color: #EAF4F3;
+    padding: 22px 26px;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    gap: 12px;
+  }
+  .bill-head .org{
+    font-family:'Zilla Slab', serif;
+    font-weight:700; font-size:17px;
+  }
+  .bill-head .org small{
+    display:block; font-family:'IBM Plex Mono', monospace;
+    font-weight:400; font-size:11px; color:#9FCBD1; margin-top:3px;
+    letter-spacing:.03em;
+  }
+  .bill-head .txn{
+    text-align:right; font-family:'IBM Plex Mono', monospace; font-size:11.5px;
+    color:#9FCBD1;
+  }
+  .bill-head .txn b{ color:#fff; font-size:14px; }
+
+  .bill-body{ padding: 22px 26px 6px; }
+  .bill-row{
+    display:flex; justify-content:space-between;
+    padding: 8px 0;
+    font-size: 13.5px;
+    border-bottom: 1px solid #EEF3F2;
+  }
+  .bill-row span:first-child{ color:#5B7679; }
+  .bill-row span:last-child{ font-weight:600; color: var(--charcoal); }
+  .bill-row.mono span:last-child{ font-family:'IBM Plex Mono', monospace; }
+
+  .bill-badge{
+    display:inline-flex; align-items:center; gap:6px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight:600;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .bill-badge.reg{ background:#EEF1F0; color:#556; }
+  .bill-badge.sen{ background:#FCEFDA; color:#8A5A16; }
+  .bill-badge.solo{ background:#E3F1E9; color:#1F6B45; }
+
+  .bill-total{
+    margin: 14px 26px 20px;
+    padding: 16px 18px;
+    background: var(--paper);
+    border: 1.5px dashed var(--teal);
+    border-radius: 8px;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .bill-total .t-label{ font-size:12.5px; color:var(--ink-navy-deep); font-weight:600; }
+  .bill-total .t-amount{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 24px; font-weight:600; color: var(--ink-navy-deep);
+  }
+
+  .tear{
+    height: 14px;
+    background-image: radial-gradient(circle at center, var(--paper) 5px, transparent 5.5px);
+    background-size: 18px 18px;
+    background-position: -4px 0;
+    background-color: var(--paper-card);
+  }
+
+  .barcode{
+    height: 34px;
+    margin: 0 26px 20px;
+    background: repeating-linear-gradient(90deg, var(--charcoal) 0 2px, transparent 2px 5px, var(--charcoal) 5px 6px, transparent 6px 11px);
+    opacity: .75;
+  }
+
+  .savestate{
+    margin: 0 26px 22px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--teal);
+  }
+  .savestate.err{ color: var(--danger); }
+
+  /* ---------- HISTORY ---------- */
+  .history{ padding: 22px 26px 26px; }
+  .history h3{
+    font-size: 13px; text-transform:uppercase; letter-spacing:.08em;
+    color: var(--ink-navy-deep); margin:0 0 12px; font-weight:600;
+  }
+  table.hist-table{ width:100%; border-collapse:collapse; font-size:13px; }
+  table.hist-table th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+    color:#7C9598; font-weight:600; padding: 6px 8px; border-bottom: 2px solid var(--line);
+  }
+  table.hist-table td{
+    padding: 8px 8px; border-bottom: 1px solid #F0F4F3; font-family:'IBM Plex Mono', monospace; font-size:12.5px;
+  }
+  table.hist-table td.name{ font-family:'Inter', sans-serif; font-weight:500; }
+  .hist-empty-row td{ text-align:center; color:#9AB0B2; font-family:'Inter', sans-serif; padding: 18px; }
+
+  footer.site{
+    text-align:center; font-size:12px; color:#7C9598; padding: 10px 24px 40px;
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <p class="eyebrow">Meridian Water District · Customer Service</p>
+  <h1>Water Billing Statement System</h1>
+  <p class="tag">Automated computation and recording of monthly water bills — rates by consumption bracket, discounts by customer classification.</p>
+  <div class="wave">
+    <svg viewBox="0 0 1200 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0,30 C150,60 350,0 600,25 C850,50 1050,5 1200,25 L1200,60 L0,60 Z" fill="#EFF5F4"></path>
+    </svg>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: FORM -->
+  <section class="card form-card">
+    <h2>New Billing Entry</h2>
+    <p class="sub">Fill in the customer details to compute and generate a statement.</p>
+
+    <form id="billing-form" novalidate>
+      <div class="field">
+        <label for="customerName">Customer Name <span class="req">*</span></label>
+        <input type="text" id="customerName" placeholder="e.g. Maria Santos" autocomplete="off">
+        <div class="error-msg" id="err-name">Please enter the customer's name.</div>
+      </div>
+
+      <div class="field">
+        <label for="consumption">Water Consumption (cubic meters) <span class="req">*</span></label>
+        <input type="number" id="consumption" placeholder="e.g. 32" min="1" step="1">
+        <div class="error-msg" id="err-consumption">Enter a valid consumption greater than 0.</div>
+        <div class="rate-hint" id="rate-hint"></div>
+      </div>
+
+      <div class="field">
+        <label for="customerType">Customer Type <span class="req">*</span></label>
+        <select id="customerType">
+          <option value="">— Select customer type —</option>
+          <option value="Regular">Regular</option>
+          <option value="Senior Citizen">Senior Citizen</option>
+          <option value="Solo Parent">Solo Parent</option>
+        </select>
+        <div class="error-msg" id="err-type">Please select a customer type.</div>
+      </div>
+
+      <button type="submit" class="generate">Generate Bill</button>
+    </form>
+
+    <div class="rate-table">
+      <h3>Rate &amp; Discount Reference</h3>
+      <table>
+        <tr><td>1 – 20 m³</td><td>₱25.00 / m³</td></tr>
+        <tr><td>21 – 40 m³</td><td>₱35.00 / m³</td></tr>
+        <tr><td>41 – 60 m³</td><td>₱45.00 / m³</td></tr>
+        <tr><td>Above 60 m³</td><td>₱60.00 / m³</td></tr>
+        <tr><td>Regular</td><td>No discount</td></tr>
+        <tr><td>Senior Citizen</td><td>25% off total</td></tr>
+        <tr><td>Solo Parent</td><td>15% off total</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- RIGHT: OUTPUT -->
+  <section class="right-col">
+    <div class="card counter-bar">
+      <span class="label"><span class="drop"></span> Transactions Processed</span>
+      <span class="count" id="txn-count">0</span>
+    </div>
+
+    <div class="card bill-wrap">
+      <div class="bill-empty" id="bill-empty">
+        <div class="drop-big"></div>
+        <p>No billing statement generated yet. Fill in the form and click <strong>Generate Bill</strong> to see it here.</p>
+      </div>
+
+      <div class="bill" id="bill">
+        <div class="bill-head">
+          <div class="org">Meridian Water District
+            <small>Official Billing Statement</small>
+          </div>
+          <div class="txn">Transaction No.<br><b id="bill-txn-no">—</b></div>
+        </div>
+
+        <div class="bill-body">
+          <div class="bill-row"><span>Customer Name</span><span id="bill-name">—</span></div>
+          <div class="bill-row"><span>Customer Type</span><span id="bill-type">—</span></div>
+          <div class="bill-row mono"><span>Water Consumption</span><span id="bill-consumption">—</span></div>
+          <div class="bill-row mono"><span>Rate Applied</span><span id="bill-rate">—</span></div>
+          <div class="bill-row mono"><span>Gross Amount</span><span id="bill-gross">—</span></div>
+          <div class="bill-row mono"><span>Discount</span><span id="bill-discount">—</span></div>
+          <div class="bill-row mono"><span>Date Issued</span><span id="bill-date">—</span></div>
+        </div>
+
+        <div class="bill-total">
+          <span class="t-label">Amount Due</span>
+          <span class="t-amount" id="bill-net">₱0.00</span>
+        </div>
+
+        <div class="tear"></div>
+        <div class="barcode"></div>
+        <div class="savestate" id="save-state">Recording to Google Sheets…</div>
+      </div>
+    </div>
+
+    <div class="card history">
+      <h3>Recent Transactions (this session)</h3>
+      <table class="hist-table">
+        <thead>
+          <tr><th>#</th><th>Customer</th><th>m³</th><th>Type</th><th>Amount Due</th></tr>
+        </thead>
+        <tbody id="history-body">
+          <tr class="hist-empty-row"><td colspan="5">No transactions yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="site">Meridian Water District — Internal Billing Tool · For staff use only</footer>
+
+<script>
+/* =========================================================
+   CONFIGURATION
+   Paste the Web App URL from your deployed Google Apps
+   Script (see google-apps-script.gs) between the quotes.
+   ========================================================= */
+const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwc4t0-s2y0i1c-hKIneLsh3WzrBXcdnOxEuAJcGo7p4AsKFCAZVqkeALhm1Gts5DUkiA/exec";
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let transactionCount = 0;                 // running total of bills generated
+const transactionHistory = [];            // in-memory list, rendered via loop
+
+/* =========================================================
+   DOM REFERENCES  (DOM access methods)
+   ========================================================= */
+const form              = document.getElementById("billing-form");
+const nameInput         = document.getElementById("customerName");
+const consumptionInput  = document.getElementById("consumption");
+const typeSelect        = document.getElementById("customerType");
+
+const errName        = document.getElementById("err-name");
+const errConsumption = document.getElementById("err-consumption");
+const errType        = document.getElementById("err-type");
+const rateHint       = document.getElementById("rate-hint");
+
+const txnCountEl  = document.getElementById("txn-count");
+const billEmptyEl = document.getElementById("bill-empty");
+const billEl      = document.getElementById("bill");
+const historyBody = document.getElementById("history-body");
+const saveStateEl = document.getElementById("save-state");
+
+/* =========================================================
+   LIVE RATE HINT while typing (uses if...else if chain)
+   ========================================================= */
+consumptionInput.addEventListener("input", () => {
+  const value = parseFloat(consumptionInput.value);
+  if (isNaN(value) || value <= 0) {
+    rateHint.textContent = "";
+  } else if (value <= 20) {
+    rateHint.textContent = "Bracket: 1–20 m³  →  ₱25.00 / m³";
+  } else if (value <= 40) {
+    rateHint.textContent = "Bracket: 21–40 m³  →  ₱35.00 / m³";
+  } else if (value <= 60) {
+    rateHint.textContent = "Bracket: 41–60 m³  →  ₱45.00 / m³";
+  } else {
+    rateHint.textContent = "Bracket: Above 60 m³  →  ₱60.00 / m³";
+  }
+});
+
+/* =========================================================
+   RATE LOOKUP  (if / else if — conditional control structure)
+   ========================================================= */
+function getRatePerCubicMeter(consumption) {
+  if (consumption >= 1 && consumption <= 20) {
+    return 25.00;
+  } else if (consumption >= 21 && consumption <= 40) {
+    return 35.00;
+  } else if (consumption >= 41 && consumption <= 60) {
+    return 45.00;
+  } else {
+    return 60.00; // above 60
+  }
+}
+
+/* =========================================================
+   DISCOUNT LOOKUP  (switch — conditional control structure)
+   ========================================================= */
+function getDiscountRate(customerType) {
+  switch (customerType) {
+    case "Senior Citizen":
+      return 0.25;
+    case "Solo Parent":
+      return 0.15;
+    case "Regular":
+      return 0;
+    default:
+      return 0;
+  }
+}
+
+/* =========================================================
+   INPUT VALIDATION
+   Returns true if the form is valid, false otherwise.
+   Also toggles the "invalid" class + inline error messages.
+   ========================================================= */
+function validateForm(name, consumption, type) {
+  let isValid = true;
+
+  // Name check
+  if (name.trim() === "") {
+    nameInput.classList.add("invalid");
+    errName.classList.add("show");
+    isValid = false;
+  } else {
+    nameInput.classList.remove("invalid");
+    errName.classList.remove("show");
+  }
+
+  // Consumption check
+  if (isNaN(consumption) || consumption <= 0) {
+    consumptionInput.classList.add("invalid");
+    errConsumption.classList.add("show");
+    isValid = false;
+  } else {
+    consumptionInput.classList.remove("invalid");
+    errConsumption.classList.remove("show");
+  }
+
+  // Customer type check
+  if (type === "") {
+    typeSelect.classList.add("invalid");
+    errType.classList.add("show");
+    isValid = false;
+  } else {
+    typeSelect.classList.remove("invalid");
+    errType.classList.remove("show");
+  }
+
+  return isValid;
+}
+
+/* =========================================================
+   CURRENCY FORMATTER
+   ========================================================= */
+function peso(amount) {
+  return "₱" + amount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/* =========================================================
+   BADGE CLASS HELPER
+   ========================================================= */
+function badgeClassFor(type) {
+  if (type === "Senior Citizen") return "sen";
+  if (type === "Solo Parent") return "solo";
+  return "reg";
+}
+
+/* =========================================================
+   RENDER THE BILLING STATEMENT (DOM manipulation)
+   ========================================================= */
+function renderBill(txn) {
+  billEmptyEl.style.display = "none";
+  billEl.classList.add("show");
+
+  document.getElementById("bill-txn-no").textContent = "TXN-" + String(txn.id).padStart(5, "0");
+  document.getElementById("bill-name").textContent = txn.name;
+
+  const typeSpan = document.getElementById("bill-type");
+  typeSpan.innerHTML = "";
+  const badge = document.createElement("span");
+  badge.className = "bill-badge " + badgeClassFor(txn.type);
+  badge.textContent = txn.type;
+  typeSpan.appendChild(badge);
+
+  document.getElementById("bill-consumption").textContent = txn.consumption + " m³";
+  document.getElementById("bill-rate").textContent = peso(txn.rate) + " / m³";
+  document.getElementById("bill-gross").textContent = peso(txn.gross);
+  document.getElementById("bill-discount").textContent =
+    txn.discountPct > 0 ? (txn.discountPct * 100) + "% (" + peso(txn.discountAmount) + ")" : "None";
+  document.getElementById("bill-date").textContent = txn.date;
+  document.getElementById("bill-net").textContent = peso(txn.net);
+}
+
+/* =========================================================
+   RENDER TRANSACTION HISTORY TABLE
+   Uses a LOOP (for) to rebuild rows from the array.
+   ========================================================= */
+function renderHistory() {
+  historyBody.innerHTML = ""; // clear existing rows
+
+  if (transactionHistory.length === 0) {
+    const emptyRow = document.createElement("tr");
+    emptyRow.className = "hist-empty-row";
+    emptyRow.innerHTML = "<td colspan='5'>No transactions yet</td>";
+    historyBody.appendChild(emptyRow);
+    return;
+  }
+
+  // Loop through the most recent entries (newest first, max 8 shown)
+  const toShow = transactionHistory.slice(-8).reverse();
+  for (let i = 0; i < toShow.length; i++) {
+    const txn = toShow[i];
+    const row = document.createElement("tr");
+    row.innerHTML =
+      "<td>" + txn.id + "</td>" +
+      "<td class='name'>" + txn.name + "</td>" +
+      "<td>" + txn.consumption + "</td>" +
+      "<td>" + txn.type + "</td>" +
+      "<td>" + peso(txn.net) + "</td>";
+    historyBody.appendChild(row);
+  }
+}
+
+/* =========================================================
+   SEND TRANSACTION TO GOOGLE SHEETS VIA APPS SCRIPT
+   ========================================================= */
+function recordToGoogleSheet(txn) {
+  if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf("PASTE_YOUR") !== -1) {
+    saveStateEl.textContent = "Not recorded — Google Apps Script URL is not configured yet.";
+    saveStateEl.classList.add("err");
+    return;
+  }
+
+  saveStateEl.textContent = "Recording to Google Sheets…";
+  saveStateEl.classList.remove("err");
+
+  // --- Method: hidden iframe + form submit -----------------------------
+  // fetch() with mode:"no-cors" against Apps Script is unreliable: the
+  // promise resolves as "success" even when the request never actually
+  // reaches the script, so failures show no error at all. Submitting a
+  // real HTML form to a hidden iframe avoids CORS entirely and is the
+  // standard reliable pattern for posting to Apps Script from a static
+  // web page.
+
+  const frameName = "gsheet-target-" + Date.now();
+
+  const iframe = document.createElement("iframe");
+  iframe.name = frameName;
+  iframe.style.display = "none";
+  document.body.appendChild(iframe);
+
+  const tempForm = document.createElement("form");
+  tempForm.action = GAS_WEBAPP_URL;
+  tempForm.method = "POST";
+  tempForm.target = frameName;
+  tempForm.style.display = "none";
+
+  const payloadField = document.createElement("input");
+  payloadField.type = "hidden";
+  payloadField.name = "payload";
+  payloadField.value = JSON.stringify(txn);
+  tempForm.appendChild(payloadField);
+
+  document.body.appendChild(tempForm);
+
+  // We can't read the iframe's response (cross-origin), but a load event
+  // firing means the request round-tripped to Google's servers.
+  let responded = false;
+  iframe.addEventListener("load", () => {
+    responded = true;
+    saveStateEl.textContent = "Sent to Google Sheets ✓ (Transaction " + txn.id + ") — verify the row in your sheet.";
+    saveStateEl.classList.remove("err");
+  });
+
+  tempForm.submit();
+
+  // Fallback message if the iframe never loads (e.g. URL is wrong/unreachable)
+  setTimeout(() => {
+    if (!responded) {
+      saveStateEl.textContent = "No response from Google Apps Script — double-check GAS_WEBAPP_URL and your deployment settings.";
+      saveStateEl.classList.add("err");
+    }
+    tempForm.remove();
+    iframe.remove();
+  }, 4000);
+}
+
+/* =========================================================
+   FORM SUBMIT HANDLER
+   ========================================================= */
+form.addEventListener("submit", function (event) {
+  event.preventDefault();
+
+  const name = nameInput.value;
+  const consumption = parseFloat(consumptionInput.value);
+  const type = typeSelect.value;
+
+  if (!validateForm(name, consumption, type)) {
+    return; // stop here if invalid
+  }
+
+  const rate = getRatePerCubicMeter(consumption);
+  const gross = consumption * rate;
+  const discountPct = getDiscountRate(type);
+  const discountAmount = gross * discountPct;
+  const net = gross - discountAmount;
+
+  transactionCount++; // increment transaction counter
+
+  const txn = {
+    id: transactionCount,
+    name: name.trim(),
+    consumption: consumption,
+    type: type,
+    rate: rate,
+    gross: gross,
+    discountPct: discountPct,
+    discountAmount: discountAmount,
+    net: net,
+    date: new Date().toLocaleString("en-PH")
+  };
+
+  transactionHistory.push(txn);
+
+  txnCountEl.textContent = transactionCount;
+  renderBill(txn);
+  renderHistory();
+  recordToGoogleSheet(txn);
+
+  form.reset();
+  rateHint.textContent = "";
+});
+</script>
+
+</body>
+</html>
